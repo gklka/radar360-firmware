@@ -5,6 +5,12 @@ This is not a rewrite. `patcher/patch.py` takes the official **V0.4.49** app ima
 place, adds new code to the end of the code segment, re-signs the image, and writes a `.bin` that the stock
 web updater accepts. Onboarding, the web admin, weather view and long-press view switching are all stock.
 
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo.webp" width="400" alt="Radar360 with the patched firmware: a plane landing in Budapest moves smoothly along its flown track, with the route card at the bottom"></a>
+  <img src="docs/photo.jpg" width="400" alt="Callsign page: aircraft photo above the card, altitude in km, speed and distance">
+</p>
+<p align="center"><sub>Left: route page and flown track (<a href="docs/demo.mp4">video</a>). Right: callsign page with the aircraft photo.</sub></p>
+
 ## What changes
 
 - **No more freezes.** Stock sends a User-Agent that adsb.fi blocks, then falls back to adsb.lol and runs out
