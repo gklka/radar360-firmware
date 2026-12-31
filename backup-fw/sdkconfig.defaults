@@ -1,0 +1,19 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_PARTITION_TABLE_OFFSET=0x8000
+CONFIG_PARTITION_TABLE_TWO_OTA=y
+
+# Same semantics as the stock bootloader: a new image boots as PENDING_VERIFY and
+# is rolled back on the next reset unless it marks itself valid (we never do).
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Don't write PHY calibration into flash: leave the stock NVS / phy_init untouched.
+CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=n
+
+# No PSRAM needed; keeps the image independent of the octal PSRAM setup.
+CONFIG_SPIRAM=n
+
+CONFIG_HTTPD_MAX_URI_LEN=256
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

@@ -1,0 +1,16 @@
+# Device backups: flash_full.bin holds Wi-Fi credentials (NVS); stock images are vendor firmware
+backups/
+backup-fw/main/wifi_secret.h
+
+# Firmware images (vendor code) - rebuild with patcher/patch.py from the stock image
+*.bin
+*.elf
+
+# Build output, caches, Ghidra project and logs
+backup-fw/build/
+backup-fw/.cache/
+backup-fw/sdkconfig.old
+re/ghidra_proj/
+re/*.log
+__pycache__/
+.DS_Store
