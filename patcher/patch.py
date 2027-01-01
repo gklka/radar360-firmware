@@ -24,7 +24,7 @@ from xasm import assemble  # noqa: E402  (Team-Chopper's tiny Xtensa assembler, 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STOCK = os.path.join(ROOT, 'backups/official/radar21en-V0.4.49.bin')
 STOCK_SHA256 = '6b31cfad252c1d757c96f9ebed7180e0a52f9a55fb16de0a27213a266e0a0220'
-VERSION = '0.4.49-p33'
+VERSION = '0.4.49-p34'
 
 
 class App:

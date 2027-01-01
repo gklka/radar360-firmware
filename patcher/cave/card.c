@@ -330,6 +330,16 @@ static char *dist_unit(char *d, int sp)
     return d;
 }
 
+/* t tenths as "N.d". */
+static char *tenths(char *p, uint32_t t)
+{
+    uint32_t n = t / 10, dv = 1;
+    while (dv * 10 <= n) dv *= 10;
+    for (; dv; dv /= 10) *p++ = (char)('0' + n / dv % 10);
+    *p++ = '.'; *p++ = (char)('0' + t % 10); *p = 0;
+    return p;
+}
+
 /* Altitude. Stock metric is "%.0f" metres ("10973" "m"): show km with one decimal ("11.0 km"), metres below 1 km. */
 static char *alt_txt(char *p, const char *f, int sp)
 {
@@ -339,10 +349,7 @@ static char *alt_txt(char *p, const char *f, int sp)
         int k = 0;
         while (k < 6 && a[k] >= '0' && a[k] <= '9') m = m * 10 + (uint32_t)(a[k++] - '0');
         if (k && !a[k] && m >= 1000) {                            /* below 1 km: metres */
-            uint32_t t = (m + 50) / 100, n = t / 10, dv = 1;          /* tenths of a km */
-            while (dv * 10 <= n) dv *= 10;
-            for (; dv; dv /= 10) *p++ = (char)('0' + n / dv % 10);
-            *p++ = '.'; *p++ = (char)('0' + t % 10);
+            p = tenths(p, (m + 50) / 100);                            /* tenths of a km */
             p = gap(p, sp);
             *p++ = 'k'; *p++ = 'm'; *p = 0;
             return p;
@@ -463,6 +470,50 @@ static void debug_dump(uint32_t i, const char *call, int lk, const char *r)
 }
 #endif
 
+/* Live distance. The stock distance text (CARD(i) + F_DIST, "%.1f" in the display unit) is written with each
+ * data update (~10 s) and then stands still while dr.c moves the plane. At each new fix dist_fix() pairs that
+ * text with the fix's radius in px to get the scale (display units per px; the map projection's scale is not
+ * 167 px per range). dist_tick() (every smoother call) turns the selected plane's drawn radius into tenths
+ * and re-renders the card when the shown value changes. */
+#define DK      (*(volatile float *)0x50001864u)      /* units per px */
+#define DK_KEY  (*(volatile uint32_t *)0x50001868u)   /* range bits ^ unit it was measured for */
+#define DLIVE   (*(volatile int32_t *)0x5000186Cu)    /* selected plane's distance in tenths, -1 if none */
+#define RANGE_BITS (*(volatile uint32_t *)(0x3fca3c60u + 152))
+extern float sqrt_f(float v);                          /* route.c */
+
+static float radius(int32_t i, int fix, float x, float y)
+{
+    if (!fix) { x = SLOT_XY(i)[0]; y = SLOT_XY(i)[1]; }
+    x -= 180.0f; y -= 180.0f;
+    return sqrt_f(x * x + y * y);
+}
+
+void dist_fix(uint32_t i, float x, float y)          /* dr.c, new fix in slot i */
+{
+    float r = radius((int32_t)i, 1, x, y);
+    const char *q = CARD(i) + F_DIST;
+    uint32_t t = 0;
+    int k = 0, dot = 0;
+    for (; k < 8 && ((q[k] >= '0' && q[k] <= '9') || (q[k] == '.' && !dot)); k++)
+        if (q[k] == '.') dot = k; else t = t * 10 + (uint32_t)(q[k] - '0');
+    if (r < 40.0f || !dot || k != dot + 2 || !t) return;  /* "N.d" only, far enough out for 0.1 precision */
+    float d = (float)t * 0.1f / r, o = DK;
+    uint32_t key = RANGE_BITS ^ (uint32_t)DIST_UNIT;
+    if (DK_KEY == key && o > 0.0f && d > o * 0.8f && d < o * 1.25f) d = o * 0.75f + d * 0.25f;
+    DK = d;
+    DK_KEY = key;
+}
+
+void dist_tick(void)                                 /* dr.c, after the slots are updated */
+{
+    int32_t sl = SEL, v = -1;
+    float k = DK;
+    if (VIEW != V_NONE && MODE != 0 && DEADLINE != 0 && (uint32_t)sl < 16 && (uint32_t)sl < COUNT
+        && DK_KEY == (RANGE_BITS ^ (uint32_t)DIST_UNIT) && k > 0.0f && k < 100.0f)
+        v = (int32_t)(k * radius(sl, 0, 0, 0) * 10.0f + 0.5f);
+    if (v != DLIVE) { DLIVE = v; REVISION = REVISION + 1; }
+}
+
 void card_draw(void *layer, uint32_t i)
 {
     if (i >= 16) return;
@@ -581,8 +632,11 @@ void card_draw(void *layer, uint32_t i)
         if (f[F_DIST]) {
             if (p != buf) p = gap(p, g);
             const char *q = f + F_DIST;                  /* keep the number only, then our own unit */
-            for (int k = 0; k < 10 && ((q[k] >= '0' && q[k] <= '9') || q[k] == '.' || q[k] == '-'); k++) *p++ = q[k];
-            *p = 0;
+            if (i == (uint32_t)SEL && DLIVE >= 0) p = tenths(p, (uint32_t)DLIVE);   /* live, see dist_tick */
+            else {
+                for (int k = 0; k < 10 && ((q[k] >= '0' && q[k] <= '9') || q[k] == '.' || q[k] == '-'); k++) *p++ = q[k];
+                *p = 0;
+            }
             p = dist_unit(p, sp);
         }
         if (text_w(buf, f2) <= maxw2) break;

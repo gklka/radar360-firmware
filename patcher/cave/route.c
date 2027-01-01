@@ -91,7 +91,7 @@ static void sincos_deg(float deg, float *s, float *c)
     *c = sign_c * (1.0f + x2 * (-0.5f + x2 * (0.041666638f + x2 * (-0.0013888378f + x2 * 2.4760495e-5f))));
 }
 
-static float sqrt_f(float v)
+float sqrt_f(float v)
 {
     if (!(v > 0.0f)) return 0.0f;
     union { float f; uint32_t u; } k = { v };

@@ -59,6 +59,8 @@ static void sincos_deg(float deg, float *s, float *c)
 
 extern void auto_card(void);                                 /* card.c */
 extern void trk_fix(uint32_t i, float x, float y);           /* route.c: flown tracks */
+extern void dist_fix(uint32_t i, float x, float y);          /* card.c: live distance scale */
+extern void dist_tick(void);                                 /* card.c: live distance */
 
 void dr_tick(void)
 {
@@ -83,6 +85,7 @@ void dr_tick(void)
             if (tx != m->fx || ty != m->fy) {                /* a new fix (not the same one rewritten) */
                 m->t0 = now;
                 trk_fix(i, tx, ty);
+                dist_fix(i, tx, ty);
             }
             m->fx = tx; m->fy = ty;
         }
@@ -97,4 +100,5 @@ void dr_tick(void)
         s->tx = nx; s->ty = ny;
         m->wx = nx; m->wy = ny;
     }
+    dist_tick();
 }

@@ -24,7 +24,7 @@ web updater accepts. Onboarding, the web admin, weather view and long-press view
   - Route page: airline logo, flags, and city names. Names are shortened or switched to airport codes when they
     don't fit.
   - Callsign page: shows a photo of the aircraft.
-  - Line 2: altitude (km, or m below 1 km), speed and distance, always with units.
+  - Line 2: altitude (km, or m below 1 km), speed and live distance, always with units.
 - **Route lines.** The plane's flown track is drawn as a solid line, and a dashed great-circle line runs to
   the destination.
 - **Clock badge.** The top badge shows only the clock. The radar sweep now covers the area the old badge
@@ -81,12 +81,18 @@ Trampolines live in stock code that the patches made unreachable: the old short-
       City names are transliterated from UTF-8 to ASCII (Kraków → Krakow), since the fonts are ASCII only.
       Callsign page: logo and callsign.
     - Line 2: altitude, speed and distance, with the gaps and font size narrowed until the units fit.
+      The distance is live: it follows the plane's dead-reckoned position instead of waiting about 10 s for
+      the next data update (see `dist_fix()` / `dist_tick()` below).
       Altitude reads like `11.0 km` (metres below 1 km) when the device is set to metric.
     - Line 3: aircraft type and airline.
   - `auto_card()` (auto-follow): selects the closest plane at most once a second, only once it is within
     176 px of the centre (on the dial). It hides the card when the selected plane goes beyond 186 px.
   - `press_shown()` cycles the short-press states. `route_unverified()` keeps a ring of routes marked `?`.
   - `badge_draw()` / `badge_restore()` draw the clock badge and limit the renderer's restore area to it.
+  - `dist_fix()` / `dist_tick()` (live distance): at each new fix, the stock distance text is paired with
+    the fix's radius in pixels to get the scale (display units per pixel; the map projection doesn't use
+    167 px per range). On every smoother tick, the selected plane's drawn radius is turned into tenths, and
+    the card is re-rendered whenever the shown value changes.
 - **`route.c`:**
   - `trk_fix()` records each plane's flown track on the device (in RTC memory, with a speed gate against
     jumps).
@@ -122,6 +128,7 @@ is showing. Flight data and routes still come from the stock sources (adsb.fi, a
 | p31 | Aircraft photo on the callsign page. |
 | p32 | Sweep covers the old badge area; city-name fit cascade and transliteration; line 2 fit cascade. |
 | p33 | Altitude in km; auto-follow only selects a plane once it is on the dial. |
+| p34 | Distance on the card updates continuously as the plane moves. |
 
 ## Install a prebuilt image
 
@@ -132,7 +139,7 @@ is showing. Flight data and routes still come from the stock sources (adsb.fi, a
 
    ```sh
    curl -X POST -H 'Content-Type: application/octet-stream' \
-        --data-binary @radar21en-0.4.49-p33.bin http://<device-ip>/api/ota
+        --data-binary @radar21en-0.4.49-p34.bin http://<device-ip>/api/ota
    ```
 
    The device reboots into the new image. This takes about 30 seconds.
@@ -142,7 +149,7 @@ is showing. Flight data and routes still come from the stock sources (adsb.fi, a
    curl -s http://<device-ip>/api/status | python3 -m json.tool
    ```
 
-   `version` should read `0.4.49-p33`, and `boot_healthy` should turn `true` after about 35 seconds.
+   `version` should read `0.4.49-p34`, and `boot_healthy` should turn `true` after about 35 seconds.
 
 ### Safety net and going back to stock
 
